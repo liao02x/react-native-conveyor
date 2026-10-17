@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "module": "CommonJS",
+    "declaration": false,
+    "declarationMap": false,
+    "declarationDir": null,
+    "outDir": "./lib/commonjs"
+  }
+}
