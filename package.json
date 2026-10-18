@@ -68,6 +68,7 @@
     "build": "npm run clean && tsc -p tsconfig.build.json && tsc -p tsconfig.cjs.json",
     "prepack": "npm run build",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "test": "jest"
   }
 }
