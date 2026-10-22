@@ -1,4 +1,4 @@
-import { approach, clamp, wrap } from '../math';
+import { approach, clamp, clampFrameDt, MAX_FRAME_DT_MS, wrap } from '../math';
 
 describe('wrap', () => {
   it('keeps values within [0, period) across positive and negative ranges', () => {
@@ -49,5 +49,17 @@ describe('approach', () => {
   it('snaps cleanly to target within snapEps', () => {
     expect(approach(99.97, 100, 0.016, 0.2, 0.05)).toBe(100);
     expect(Object.is(approach(-0.2, 0, 0.016, 0.2, 0.5), 0)).toBe(true);
+  });
+});
+
+describe('clampFrameDt', () => {
+  it('returns 0 on first frame (null) or non-positive dt and caps large hitches', () => {
+    expect(clampFrameDt(null)).toBe(0);
+    expect(clampFrameDt(undefined)).toBe(0);
+    expect(clampFrameDt(0)).toBe(0);
+    expect(clampFrameDt(-8)).toBe(0);
+    expect(clampFrameDt(16.67)).toBeCloseTo(16.67);
+    expect(clampFrameDt(2000)).toBe(MAX_FRAME_DT_MS);
+    expect(clampFrameDt(2000, 32)).toBe(32);
   });
 });

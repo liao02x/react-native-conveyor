@@ -1,3 +1,5 @@
+export const MAX_FRAME_DT_MS = 64;
+
 /**
  * Wraps `value` into the half-open interval `[0, period)`.
  * Safe for negative values, large multiples, `-0`, and sub-ULP rounding near `period`.
@@ -54,3 +56,24 @@ export function approach(
   return next === 0 ? 0 : next;
 }
 
+/**
+ * Normalizes `FrameInfo.timeSincePreviousFrame` (ms):
+ * - `null` (first frame after activation) or `<= 0` -> `0`
+ * - Clamped to `maxDtMs` so frame hitches or returning from background never jump.
+ */
+export function clampFrameDt(
+  timeSincePreviousFrame: number | null | undefined,
+  maxDtMs?: number,
+): number {
+  'worklet';
+  if (
+    timeSincePreviousFrame === null ||
+    timeSincePreviousFrame === undefined ||
+    timeSincePreviousFrame <= 0 ||
+    !Number.isFinite(timeSincePreviousFrame)
+  ) {
+    return 0;
+  }
+  const limit = maxDtMs === undefined ? MAX_FRAME_DT_MS : maxDtMs;
+  return timeSincePreviousFrame > limit ? limit : timeSincePreviousFrame;
+}
