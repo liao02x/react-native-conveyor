@@ -8,3 +8,10 @@ export {
   type ConveyorRenderItemInfo,
   type ConveyorResumeCountdownFrom,
 } from './types';
+export {
+  computeFillCopies,
+  computeMaxOffset,
+  computeTrackCount,
+  type ComputeFillCopiesParams,
+  type ComputeTrackCountParams,
+} from './fill';
