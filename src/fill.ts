@@ -33,7 +33,12 @@ export function computeFillCopies({
   loop,
   maxCopies = DEFAULT_MAX_COPIES,
 }: ComputeFillCopiesParams): number {
-  if (unitWidth <= 0 || viewportWidth <= 0) {
+  if (
+    !(unitWidth > 0) ||
+    !(viewportWidth > 0) ||
+    !Number.isFinite(unitWidth) ||
+    !Number.isFinite(viewportWidth)
+  ) {
     return 1;
   }
 
@@ -68,7 +73,13 @@ export function computeTrackCount({
   viewportWidth,
   maxTracks = DEFAULT_MAX_COPIES,
 }: ComputeTrackCountParams): number {
-  if (!loop || cycleWidth <= 0 || viewportWidth <= 0) {
+  if (
+    !loop ||
+    !(cycleWidth > 0) ||
+    !(viewportWidth > 0) ||
+    !Number.isFinite(cycleWidth) ||
+    !Number.isFinite(viewportWidth)
+  ) {
     return 1;
   }
 
@@ -94,7 +105,12 @@ export function computeMaxOffset(
   viewportWidth: number,
   itemSpacing: number = 0,
 ): number {
-  if (cycleWidth <= 0 || viewportWidth <= 0) {
+  if (
+    !(cycleWidth > 0) ||
+    !(viewportWidth > 0) ||
+    !Number.isFinite(cycleWidth) ||
+    !Number.isFinite(viewportWidth)
+  ) {
     return 0;
   }
   const trailingGap =

@@ -104,6 +104,24 @@ describe('computeFillCopies', () => {
     expect(
       computeFillCopies({
         fillMode: 'duplicate',
+        unitWidth: Number.NaN,
+        viewportWidth: 400,
+        autoPlay: true,
+        loop: true,
+      }),
+    ).toBe(1);
+    expect(
+      computeFillCopies({
+        fillMode: 'duplicate',
+        unitWidth: 100,
+        viewportWidth: Number.POSITIVE_INFINITY,
+        autoPlay: true,
+        loop: true,
+      }),
+    ).toBe(1);
+    expect(
+      computeFillCopies({
+        fillMode: 'duplicate',
         unitWidth: 100,
         viewportWidth: 0,
         autoPlay: true,
@@ -162,5 +180,7 @@ describe('computeMaxOffset', () => {
     expect(computeMaxOffset(400, 300, 0)).toBe(100);
     expect(computeMaxOffset(250, 300, 12)).toBe(0);
     expect(computeMaxOffset(0, 300, 12)).toBe(0);
+    expect(computeMaxOffset(Number.NaN, 300, 12)).toBe(0);
+    expect(computeMaxOffset(448, 300, Number.NaN)).toBe(148);
   });
 });
