@@ -145,3 +145,60 @@ export function stepEngine(state: EngineState, dtMs: number, config: EngineConfi
     stepAuto(state, autoDtMs / 1000, config);
   }
 }
+
+/**
+ * Transitions engine state on pointer/touch down (`onBegin`).
+ * Immediately pauses automatic scrolling and resets any active idle countdown.
+ */
+export function beginDrag(state: EngineState): void {
+  'worklet';
+  state.mode = MODE_DRAGGING;
+  state.velocity = 0;
+  state.idleElapsed = 0;
+}
+
+/**
+ * Applies an incremental horizontal pan delta (`changeX` in px) to `state.offset`.
+ * Dragging finger left (`changeX < 0`) increases `offset`; dragging right (`changeX > 0`) decreases it.
+ */
+export function updateDrag(
+  state: EngineState,
+  changeX: number,
+  cycleWidth: number,
+  loop: boolean,
+  maxOffset: number,
+): void {
+  'worklet';
+  if (cycleWidth <= 0 || changeX === 0) {
+    return;
+  }
+  const rawNext = state.offset - changeX;
+  state.offset = loop ? wrap(rawNext, cycleWidth) : clamp(rawNext, 0, maxOffset);
+}
+
+/**
+ * Transitions engine state on gesture completion/cancellation (`onFinalize`).
+ * Enters `MODE_IDLE` with optional fling velocity (`-velocityX * momentum`) and starts/resets idle timer.
+ */
+export function endDrag(state: EngineState, releaseVelocity: number): void {
+  'worklet';
+  state.mode = MODE_IDLE;
+  state.idleElapsed = 0;
+  state.velocity = Number.isFinite(releaseVelocity) && releaseVelocity !== 0 ? releaseVelocity : 0;
+}
+
+/**
+ * Re-normalizes `offset` when `cycleWidth` or `loop` / `maxOffset` changes (viewport resize or data update).
+ */
+export function rewrapOffset(
+  offset: number,
+  cycleWidth: number,
+  loop: boolean,
+  maxOffset: number,
+): number {
+  'worklet';
+  if (cycleWidth <= 0) {
+    return 0;
+  }
+  return loop ? wrap(offset, cycleWidth) : clamp(offset, 0, maxOffset);
+}
