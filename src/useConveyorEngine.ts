@@ -1,0 +1,255 @@
+import { useCallback, useEffect } from 'react';
+import {
+  useAnimatedStyle,
+  useFrameCallback,
+  useReducedMotion,
+  useSharedValue,
+  type FrameInfo,
+  type SharedValue,
+} from 'react-native-reanimated';
+import {
+  COUNTDOWN_FROM_RELEASE,
+  COUNTDOWN_FROM_SETTLE,
+  EDGE_REVERSE,
+  EDGE_STOP,
+  MODE_AUTO,
+  stepEngine,
+  type EngineConfig,
+  type EngineCountdownOrigin,
+  type EngineEdgeBehavior,
+  type EngineMode,
+  type EngineState,
+} from './engine';
+import { clampFrameDt } from './math';
+import type {
+  ConveyorDirection,
+  ConveyorEdgeBehavior,
+  ConveyorResumeCountdownFrom,
+} from './types';
+
+export interface UseConveyorEngineParams {
+  cycleWidth: number;
+  maxOffset: number;
+  autoPlay: boolean;
+  speed: number;
+  direction: ConveyorDirection;
+  loop: boolean;
+  edgeBehavior: ConveyorEdgeBehavior;
+  resumeAfter: number;
+  momentum: number;
+  resumeCountdownFrom: ConveyorResumeCountdownFrom;
+  interactionEnabled: boolean;
+  enabled?: boolean;
+}
+
+export interface ConveyorEngineHandle {
+  offset: SharedValue<number>;
+  velocity: SharedValue<number>;
+  mode: SharedValue<EngineMode>;
+  idleElapsed: SharedValue<number>;
+  runDir: SharedValue<1 | -1>;
+  cycleWidthSV: SharedValue<number>;
+  maxOffsetSV: SharedValue<number>;
+  loopSV: SharedValue<boolean>;
+  momentumSV: SharedValue<number>;
+  interactionEnabledSV: SharedValue<boolean>;
+  trackRowAnimatedStyle: ReturnType<typeof useAnimatedStyle>;
+}
+
+export function useConveyorEngine({
+  cycleWidth,
+  maxOffset,
+  autoPlay,
+  speed,
+  direction,
+  loop,
+  edgeBehavior,
+  resumeAfter,
+  momentum,
+  resumeCountdownFrom,
+  interactionEnabled,
+  enabled = true,
+}: UseConveyorEngineParams): ConveyorEngineHandle {
+  const reducedMotion = Boolean(useReducedMotion());
+
+  const effectiveAutoPlay = autoPlay && !reducedMotion;
+  const safeSpeed = speed > 0 && Number.isFinite(speed) ? speed : 0;
+  const safeResumeAfter =
+    resumeAfter >= 0 && Number.isFinite(resumeAfter) ? resumeAfter : 0;
+  const safeMomentum = momentum >= 0 && Number.isFinite(momentum) ? momentum : 0;
+  const initialDirSign: 1 | -1 = direction === 'right' ? -1 : 1;
+  const encodedEdge: EngineEdgeBehavior =
+    edgeBehavior === 'reverse' ? EDGE_REVERSE : EDGE_STOP;
+  const encodedCountdown: EngineCountdownOrigin =
+    resumeCountdownFrom === 'settle'
+      ? COUNTDOWN_FROM_SETTLE
+      : COUNTDOWN_FROM_RELEASE;
+
+  // UI-thread animation state
+  const offset = useSharedValue(0);
+  const velocity = useSharedValue(
+    effectiveAutoPlay ? safeSpeed * initialDirSign : 0,
+  );
+  const mode = useSharedValue<EngineMode>(MODE_AUTO);
+  const idleElapsed = useSharedValue(0);
+  const runDir = useSharedValue<1 | -1>(initialDirSign);
+
+  // Prop mirrors (mutated strictly inside useEffect to satisfy Reanimated strict mode)
+  const cycleWidthSV = useSharedValue(cycleWidth);
+  const maxOffsetSV = useSharedValue(maxOffset);
+  const speedSV = useSharedValue(safeSpeed);
+  const autoPlaySV = useSharedValue(effectiveAutoPlay);
+  const loopSV = useSharedValue(loop);
+  const edgeBehaviorSV = useSharedValue<EngineEdgeBehavior>(encodedEdge);
+  const resumeAfterSV = useSharedValue(safeResumeAfter);
+  const momentumSV = useSharedValue(safeMomentum);
+  const resumeCountdownFromSV =
+    useSharedValue<EngineCountdownOrigin>(encodedCountdown);
+  const interactionEnabledSV = useSharedValue(interactionEnabled);
+
+  useEffect(() => {
+    cycleWidthSV.set(cycleWidth);
+    maxOffsetSV.set(maxOffset);
+    loopSV.set(loop);
+  }, [cycleWidth, maxOffset, loop, cycleWidthSV, maxOffsetSV, loopSV]);
+
+  useEffect(() => {
+    speedSV.set(safeSpeed);
+    autoPlaySV.set(effectiveAutoPlay);
+    if (reducedMotion) {
+      velocity.set(0);
+    }
+    edgeBehaviorSV.set(encodedEdge);
+    resumeAfterSV.set(safeResumeAfter);
+    momentumSV.set(safeMomentum);
+    resumeCountdownFromSV.set(encodedCountdown);
+  }, [
+    safeSpeed,
+    effectiveAutoPlay,
+    reducedMotion,
+    encodedEdge,
+    safeResumeAfter,
+    safeMomentum,
+    encodedCountdown,
+    speedSV,
+    autoPlaySV,
+    velocity,
+    edgeBehaviorSV,
+    resumeAfterSV,
+    momentumSV,
+    resumeCountdownFromSV,
+  ]);
+
+  useEffect(() => {
+    runDir.set(direction === 'right' ? -1 : 1);
+  }, [direction, runDir]);
+
+  useEffect(() => {
+    interactionEnabledSV.set(interactionEnabled);
+    if (!interactionEnabled) {
+      mode.set(MODE_AUTO);
+      idleElapsed.set(0);
+    }
+  }, [interactionEnabled, interactionEnabledSV, mode, idleElapsed]);
+
+  const onFrame = useCallback(
+    (frameInfo: FrameInfo) => {
+      'worklet';
+      const dtMs = clampFrameDt(frameInfo.timeSincePreviousFrame);
+      if (dtMs <= 0) {
+        return;
+      }
+      const w = cycleWidthSV.get();
+      if (w <= 0) {
+        return;
+      }
+
+      const prevOffset = offset.get();
+      const prevVelocity = velocity.get();
+      const prevMode = mode.get();
+      const prevIdle = idleElapsed.get();
+      const prevRunDir = runDir.get();
+
+      const state: EngineState = {
+        offset: prevOffset,
+        velocity: prevVelocity,
+        mode: prevMode,
+        idleElapsed: prevIdle,
+        runDir: prevRunDir,
+      };
+      const config: EngineConfig = {
+        cycleWidth: w,
+        maxOffset: maxOffsetSV.get(),
+        speed: speedSV.get(),
+        autoPlay: autoPlaySV.get(),
+        loop: loopSV.get(),
+        edgeBehavior: edgeBehaviorSV.get(),
+        resumeAfter: resumeAfterSV.get(),
+        resumeCountdownFrom: resumeCountdownFromSV.get(),
+      };
+
+      stepEngine(state, dtMs, config);
+
+      if (state.offset !== prevOffset) {
+        offset.set(state.offset);
+      }
+      if (state.velocity !== prevVelocity) {
+        velocity.set(state.velocity);
+      }
+      if (state.mode !== prevMode) {
+        mode.set(state.mode);
+      }
+      if (state.idleElapsed !== prevIdle) {
+        idleElapsed.set(state.idleElapsed);
+      }
+      if (state.runDir !== prevRunDir) {
+        runDir.set(state.runDir);
+      }
+    },
+    [
+      cycleWidthSV,
+      maxOffsetSV,
+      speedSV,
+      autoPlaySV,
+      loopSV,
+      edgeBehaviorSV,
+      resumeAfterSV,
+      resumeCountdownFromSV,
+      offset,
+      velocity,
+      mode,
+      idleElapsed,
+      runDir,
+    ],
+  );
+
+  // Work around Reanimated 4.x's `useFrameCallback(cb, autostart)` bug where changing
+  // `autostart` from `false -> true` reads stale `ref.current.isActive` instead of `autostart`.
+  const frameCallback = useFrameCallback(onFrame, true);
+  useEffect(() => {
+    if (frameCallback.isActive !== enabled) {
+      frameCallback.setActive(enabled);
+    }
+  }, [frameCallback, enabled]);
+
+  const trackRowAnimatedStyle = useAnimatedStyle(() => {
+    'worklet';
+    return {
+      transform: [{ translateX: -offset.get() }],
+    };
+  });
+
+  return {
+    offset,
+    velocity,
+    mode,
+    idleElapsed,
+    runDir,
+    cycleWidthSV,
+    maxOffsetSV,
+    loopSV,
+    momentumSV,
+    interactionEnabledSV,
+    trackRowAnimatedStyle,
+  };
+}
