@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import {
+  useAnimatedReaction,
   useAnimatedStyle,
   useFrameCallback,
   useReducedMotion,
@@ -13,6 +14,7 @@ import {
   EDGE_REVERSE,
   EDGE_STOP,
   MODE_AUTO,
+  rewrapOffset,
   stepEngine,
   type EngineConfig,
   type EngineCountdownOrigin,
@@ -151,6 +153,29 @@ export function useConveyorEngine({
       idleElapsed.set(0);
     }
   }, [interactionEnabled, interactionEnabledSV, mode, idleElapsed]);
+
+  // Re-normalize offset on the UI thread whenever cycle geometry or loop mode changes.
+  useAnimatedReaction(
+    () => ({
+      w: cycleWidthSV.get(),
+      l: loopSV.get(),
+      m: maxOffsetSV.get(),
+    }),
+    (curr, prev) => {
+      'worklet';
+      if (
+        prev !== null &&
+        curr.w > 0 &&
+        (curr.w !== prev.w || curr.l !== prev.l || curr.m !== prev.m)
+      ) {
+        const currentOffset = offset.get();
+        const nextOffset = rewrapOffset(currentOffset, curr.w, curr.l, curr.m);
+        if (nextOffset !== currentOffset) {
+          offset.set(nextOffset);
+        }
+      }
+    },
+  );
 
   const onFrame = useCallback(
     (frameInfo: FrameInfo) => {
