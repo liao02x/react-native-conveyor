@@ -15,3 +15,9 @@ export {
   type ComputeFillCopiesParams,
   type ComputeTrackCountParams,
 } from './fill';
+export {
+  useConveyorEngine,
+  type ConveyorEngineHandle,
+  type UseConveyorEngineParams,
+} from './useConveyorEngine';
+export { useConveyorPan, type UseConveyorPanParams } from './useConveyorPan';
