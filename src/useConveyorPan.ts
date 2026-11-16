@@ -43,6 +43,7 @@ export function useConveyorPan({
     () => ({
       testID,
       enabled: interactionEnabledSV,
+      maxPointers: 1,
       activeOffsetX: [-10, 10],
       failOffsetY: [-10, 10],
       onBegin: () => {
