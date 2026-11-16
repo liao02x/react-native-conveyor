@@ -1,3 +1,4 @@
+export { Conveyor } from './Conveyor';
 export {
   CONVEYOR_DEFAULTS,
   type ConveyorDirection,
