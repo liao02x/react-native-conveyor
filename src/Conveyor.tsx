@@ -250,11 +250,13 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexDirection: 'row',
     alignItems: 'center',
+    direction: 'ltr',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
+    direction: 'ltr',
   },
   unmeasured: {
     opacity: 0,
@@ -263,11 +265,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
+    direction: 'ltr',
   },
   unit: {
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
+    direction: 'ltr',
   },
   item: {
     flexShrink: 0,
