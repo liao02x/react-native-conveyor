@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { AccessibilityInfo, Text } from 'react-native';
 import {
   act,
   fireEvent,
@@ -522,4 +522,35 @@ describe('Conveyor — gesture interaction & idle countdown', () => {
 
   });
 
+  it('suppresses automatic scrolling when Reduced Motion is enabled while preserving manual drag', async () => {
+    const rmSpy = jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockResolvedValue(true);
+
+    try {
+      await renderConveyor({
+        data: ['A', 'B', 'C'],
+        autoPlay: true,
+        speed: 80,
+      });
+
+      await measureConveyor(300, 500);
+
+      // Auto-play stays still under Reduced Motion
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(readTranslateX()).toBe(0);
+
+      // Manual drag still works
+      const ctrl = createGestureController('conveyor-pan');
+      ctrl.begin();
+      ctrl.activate({ translationX: -15 });
+      ctrl.update({ translationX: -50 });
+      ctrl.end({ translationX: -50, velocityX: 0 });
+      expect(readTranslateX()).toBeCloseTo(-50, 4);
+    } finally {
+      rmSpy.mockRestore();
+    }
+  });
 });

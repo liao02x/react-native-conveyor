@@ -1,4 +1,5 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
 import {
   useAnimatedReaction,
   useAnimatedStyle,
@@ -72,7 +73,37 @@ export function useConveyorEngine({
   interactionEnabled,
   enabled = true,
 }: UseConveyorEngineParams): ConveyorEngineHandle {
-  const reducedMotion = Boolean(useReducedMotion());
+  const initialReducedMotion = Boolean(useReducedMotion());
+  const [osReducedMotion, setOsReducedMotion] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled?.()
+      .then((isReduced) => {
+        if (mounted && typeof isReduced === 'boolean') {
+          setOsReducedMotion((prev) =>
+            (prev ?? initialReducedMotion) === isReduced ? prev : isReduced,
+          );
+        }
+      })
+      .catch(() => {});
+
+    const subscription = AccessibilityInfo.addEventListener?.(
+      'reduceMotionChanged',
+      (isReduced: boolean) => {
+        if (mounted) {
+          setOsReducedMotion(isReduced);
+        }
+      },
+    );
+
+    return () => {
+      mounted = false;
+      subscription?.remove?.();
+    };
+  }, [initialReducedMotion]);
+
+  const reducedMotion = osReducedMotion ?? initialReducedMotion;
 
   const effectiveAutoPlay = autoPlay && !reducedMotion;
   const safeSpeed = speed > 0 && Number.isFinite(speed) ? speed : 0;
