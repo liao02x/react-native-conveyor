@@ -110,6 +110,10 @@ export interface ConveyorProps<T> {
    */
   style?: StyleProp<ViewStyle>;
   /**
+   * Optional style applied to the inner track container (useful for vertical padding so item shadows aren't clipped).
+   */
+  contentContainerStyle?: StyleProp<ViewStyle>;
+  /**
    * Rendered when `data` is empty.
    */
   ListEmptyComponent?: React.ComponentType<unknown> | React.ReactElement | null;

@@ -32,6 +32,7 @@ function ConveyorActiveStage<T>({
   itemSpacing = CONVEYOR_DEFAULTS.itemSpacing,
   interaction,
   style,
+  contentContainerStyle,
   testID = 'conveyor',
   initialViewportWidth,
   onViewportWidthChange,
@@ -48,6 +49,7 @@ function ConveyorActiveStage<T>({
 
   const [viewportWidth, setViewportWidth] = useState(initialViewportWidth);
   const [unitWidth, setUnitWidth] = useState(0);
+  const [trackWidth, setTrackWidth] = useState(0);
 
   const isMeasured = viewportWidth > 0 && unitWidth > 0;
 
@@ -69,6 +71,13 @@ function ConveyorActiveStage<T>({
     );
   }, []);
 
+  const onPrimaryTrackLayout = useCallback((event: LayoutChangeEvent) => {
+    const nextWidth = event.nativeEvent.layout.width;
+    setTrackWidth((prev) =>
+      Math.abs(prev - nextWidth) > LAYOUT_EPSILON ? nextWidth : prev,
+    );
+  }, []);
+
   const fillCopies = useMemo(
     () =>
       computeFillCopies({
@@ -81,7 +90,16 @@ function ConveyorActiveStage<T>({
     [fillMode, unitWidth, viewportWidth, autoPlay, loop],
   );
 
-  const cycleWidth = isMeasured ? unitWidth * fillCopies : 0;
+  // Use the primary track's actual Yoga-rounded width when within sub-pixel rounding tolerance
+  // of `unitWidth * fillCopies` so `track-1` starts at the exact wrap period with zero sub-pixel seam.
+  const nominalCycleWidth = isMeasured ? unitWidth * fillCopies : 0;
+  const subpixelTolerance = Math.max(1.5, fillCopies);
+  const cycleWidth =
+    isMeasured &&
+    trackWidth > 0 &&
+    Math.abs(trackWidth - nominalCycleWidth) <= subpixelTolerance
+      ? trackWidth
+      : nominalCycleWidth;
 
   const trackCount = useMemo(
     () =>
@@ -126,6 +144,14 @@ function ConveyorActiveStage<T>({
     [safeItemSpacing],
   );
 
+  const scrollContainerStyle = useMemo(
+    () =>
+      contentContainerStyle
+        ? [styles.scrollContent, contentContainerStyle]
+        : styles.scrollContent,
+    [contentContainerStyle],
+  );
+
   return (
     <GestureDetector gesture={panGesture}>
       <View
@@ -140,7 +166,7 @@ function ConveyorActiveStage<T>({
           bounces={false}
           overScrollMode="never"
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={scrollContainerStyle}
         >
           <Animated.View
             testID={`${testID}-row`}
@@ -155,6 +181,7 @@ function ConveyorActiveStage<T>({
                 key={`track-${trackIndex}`}
                 testID={`${testID}-track-${trackIndex}`}
                 style={styles.track}
+                onLayout={trackIndex === 0 ? onPrimaryTrackLayout : undefined}
               >
                 {Array.from({ length: fillCopies }, (__, fillIndex) => {
                   const isPrimaryUnit = trackIndex === 0 && fillIndex === 0;
