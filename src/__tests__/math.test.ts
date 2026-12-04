@@ -62,4 +62,97 @@ describe('clampFrameDt', () => {
     expect(clampFrameDt(2000)).toBe(MAX_FRAME_DT_MS);
     expect(clampFrameDt(2000, 32)).toBe(32);
   });
+
+  it('compiles all UI-runtime worklets with zero uncaptured free identifiers', () => {
+    // Regression & static-analysis test: compiles every worklet module with `babel-preset-expo`
+    // and inspects the AST of every generated `_worklet_*_init_data.code` string to guarantee
+    // 100% of referenced identifiers are either local bindings (including `this.__closure` destructuring
+    // in the body scope) or standard Hermes ECMAScript globals — catching default-param scope bugs too.
+    const ALLOWED_UI_GLOBALS = new Set([
+      'Math',
+      'Number',
+      'Boolean',
+      'Object',
+      'Array',
+      'String',
+      'undefined',
+      'NaN',
+      'Infinity',
+    ]);
+
+    const nodeRequire = require as unknown as {
+      (id: string): {
+        transformFileSync: (
+          filename: string,
+          opts: { presets: string[] },
+        ) => { code?: string | null } | null;
+        traverse: (
+          ast: unknown,
+          visitor: {
+            ReferencedIdentifier?: (path: {
+              node: { name: string };
+              scope: { hasBinding: (name: string) => boolean };
+            }) => void;
+          },
+        ) => void;
+        parseSync: (code: string) => unknown;
+      };
+      resolve: (id: string, options?: { paths?: string[] }) => string;
+    };
+    const babel = nodeRequire('@babel/core');
+    const preset = nodeRequire.resolve('babel-preset-expo', {
+      paths: [nodeRequire.resolve('expo/package.json')],
+    });
+
+    let auditedWorklets = 0;
+    for (const file of ['math.ts', 'engine.ts', 'useConveyorEngine.ts', 'useConveyorPan.ts']) {
+      const transformed = babel.transformFileSync(
+        nodeRequire.resolve(`../${file}`),
+        { presets: [preset] },
+      );
+      const code = transformed?.code ?? '';
+      const codeMatches = [...code.matchAll(/code:\s*"(\(function [^"]+)"/g)];
+      expect(codeMatches.length).toBeGreaterThan(0);
+
+      for (const [, rawWorkletLiteral] of codeMatches) {
+        auditedWorklets++;
+        const workletSource = JSON.parse(`"${rawWorkletLiteral}"`) as string;
+        const header = workletSource.slice(0, workletSource.indexOf('{'));
+        expect(header).not.toContain('=');
+
+        const freeIdentifiers: string[] = [];
+        const ast = babel.parseSync(workletSource);
+        babel.traverse(ast, {
+          ReferencedIdentifier(path) {
+            const { name } = path.node;
+            if (!path.scope.hasBinding(name) && !ALLOWED_UI_GLOBALS.has(name)) {
+              freeIdentifiers.push(`${file}: ${name}`);
+            }
+          },
+        });
+        expect(freeIdentifiers).toEqual([]);
+      }
+    }
+    expect(auditedWorklets).toBeGreaterThanOrEqual(15);
+
+    // Evaluate clampFrameDt's compiled UI worklet string directly in global scope
+    const mathTransformed = babel.transformFileSync(
+      nodeRequire.resolve('../math.ts'),
+      { presets: [preset] },
+    );
+    const match = mathTransformed?.code?.match(
+      /code:\s*"(\(function clampFrameDt[^"]+)"/,
+    );
+    expect(match).not.toBeNull();
+    const clampWorkletSrc = JSON.parse(`"${match![1]}"`) as string;
+    const fn = new Function(`return ${clampWorkletSrc}`)() as (
+      this: { __closure: unknown[] },
+      dt: number | null,
+      max?: number,
+    ) => number;
+
+    expect(fn.call({ __closure: [64] }, 250)).toBe(64);
+    expect(fn.call({ __closure: [64] }, 16)).toBe(16);
+    expect(fn.call({ __closure: [64] }, null)).toBe(0);
+  });
 });
