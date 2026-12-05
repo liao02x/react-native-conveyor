@@ -2,12 +2,10 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
-    "types": [
-      "jest"
-    ]
+    "types": ["jest"],
+    "paths": {
+      "react-native-conveyor": ["./src/index.ts"]
+    }
   },
-  "include": [
-    "src/**/*",
-    "jest-setup.ts"
-  ]
+  "include": ["src/**/*", "example/**/*", "jest-setup.ts"]
 }
