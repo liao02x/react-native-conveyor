@@ -173,9 +173,11 @@ export function useConveyorEngine({
     resumeCountdownFromSV,
   ]);
 
+  // Restore runtime direction whenever `direction`, `loop`, or `edgeBehavior` changes
+  // (e.g. after `edgeBehavior="reverse"` flipped `runDir` while `loop={false}`).
   useEffect(() => {
     runDir.set(direction === 'right' ? -1 : 1);
-  }, [direction, runDir]);
+  }, [direction, loop, edgeBehavior, runDir]);
 
   useEffect(() => {
     interactionEnabledSV.set(interactionEnabled);

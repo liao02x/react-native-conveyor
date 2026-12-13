@@ -520,6 +520,37 @@ describe('Conveyor — gesture interaction & idle countdown', () => {
     expect(bouncedPos).toBeGreaterThanOrEqual(-150);
     expect(bouncedPos).toBeLessThanOrEqual(0);
 
+    // Advance until edgeBehavior="reverse" is traveling right (runDir = -1, towards 0),
+    // then re-enable loop={true} with direction="left" -> must restore leftward movement
+    await act(async () => {
+      jest.advanceTimersByTime(900);
+    });
+    await rerender(
+      <GestureHandlerRootView>
+        <Conveyor
+          data={['A', 'B', 'C', 'D']}
+          renderItem={({ item }) => <Text>{item}</Text>}
+          autoPlay
+          speed={100}
+          direction="left"
+          loop
+        />
+      </GestureHandlerRootView>,
+    );
+    // Let velocity smoothly turn around from -200 -> +100, then verify steady leftward motion
+    await act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+    const posWhenLoopRestored = readTranslateX();
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+    // Leftward movement decreases translateX (~50px at 100px/s over 500ms, modulo 450px wrap)
+    const posAfterRestore = readTranslateX();
+    const wrappedLeftDelta =
+      ((posWhenLoopRestored - posAfterRestore) % 450 + 450) % 450;
+    expect(wrappedLeftDelta).toBeGreaterThan(35);
+    expect(wrappedLeftDelta).toBeLessThan(65);
   });
 
   it('suppresses automatic scrolling when Reduced Motion is enabled while preserving manual drag', async () => {
