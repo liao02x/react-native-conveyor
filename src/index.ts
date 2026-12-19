@@ -21,4 +21,8 @@ export {
   type ConveyorEngineHandle,
   type UseConveyorEngineParams,
 } from './useConveyorEngine';
-export { useConveyorPan, type UseConveyorPanParams } from './useConveyorPan';
+export {
+  useConveyorPan,
+  type ConveyorPanGesture,
+  type UseConveyorPanParams,
+} from './useConveyorPan';

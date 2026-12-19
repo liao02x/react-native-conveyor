@@ -133,6 +133,7 @@ function ConveyorActiveStage<T>({
 
   const panGesture = useConveyorPan({
     engine,
+    enabled: interactionEnabled,
     testID: `${testID}-pan`,
   });
 
