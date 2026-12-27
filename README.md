@@ -1,6 +1,6 @@
 # react-native-conveyor
 
-A continuous UI-thread horizontal marquee & interactive conveyor carousel for **React Native** and **Expo**, powered by **Reanimated 4** (`useFrameCallback` + shared values) and **Gesture Handler 3** (`usePanGesture`).
+A continuous UI-thread horizontal marquee & interactive conveyor carousel for **React Native** and **Expo**, powered by **Reanimated** (`useFrameCallback` + shared values) and **Gesture Handler** (`usePanGesture` on v3 / `Gesture.Pan()` on v2).
 
 Items glide continuously like a conveyor belt—users can touch to pause immediately, drag smoothly in either direction across loop boundaries, and release to let the conveyor automatically resume after an idle delay.
 
@@ -23,15 +23,23 @@ Items glide continuously like a conveyor belt—users can touch to pause immedia
 npm install react-native-conveyor
 ```
 
-Ensure the required peer dependencies are installed:
+Ensure the peer dependencies matching your stack are installed:
 
 ```bash
-# Expo projects
+# Expo SDK 54+ / Reanimated 4 (includes react-native-worklets)
 npx expo install react-native-reanimated react-native-worklets react-native-gesture-handler
 
-# Bare React Native projects
-npm install react-native-reanimated react-native-worklets react-native-gesture-handler
+# Expo SDK 52–53 / Reanimated 3.16+ (worklets are bundled inside Reanimated 3)
+npx expo install react-native-reanimated react-native-gesture-handler
 ```
+
+| Peer Dependency | Supported Versions | Notes |
+|---|---|---|
+| `react` | `>= 18.0.0` | React 18 & 19 |
+| `react-native` | `>= 0.75.0` | Old & New Architecture (Expo SDK 52+) |
+| `react-native-reanimated` | `>= 3.16.0` or `>= 4.0.0` | Uses `.get()` / `.set()` & `useFrameCallback` |
+| `react-native-gesture-handler` | `>= 2.9.0` or `>= 3.0.0` | Auto-uses `usePanGesture` on v3 or `Gesture.Pan()` on v2 |
+| `react-native-worklets` | `>= 0.5.0` *(optional)* | Required only by Reanimated 4 |
 
 Wrap your app root (or navigation root) with `<GestureHandlerRootView>` from `react-native-gesture-handler`.
 

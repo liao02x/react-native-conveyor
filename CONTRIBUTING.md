@@ -6,7 +6,7 @@ Thank you for contributing! This repository packages **`react-native-conveyor`**
 
 ```bash
 npm install          # Install dependencies and link the example/ workspace
-npm run build        # Clean and emit lib/module (ESM), lib/commonjs (CJS), and lib/typescript (.d.ts)
+npm run build        # Clean and emit lib/module (ESM + .d.ts) and lib/commonjs (CJS + .d.ts)
 npm test             # Run Jest unit, Babel worklet AST audit, and component integration tests
 npm run typecheck    # Run strict TypeScript checks across src/ and example/
 npm run lint         # Run ESLint across src/ and example/
