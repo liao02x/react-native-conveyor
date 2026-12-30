@@ -1,5 +1,10 @@
 # react-native-conveyor
 
+[![npm version](https://img.shields.io/npm/v/react-native-conveyor.svg)](https://www.npmjs.com/package/react-native-conveyor)
+[![CI](https://github.com/liao02x/react-native-conveyor/actions/workflows/ci.yml/badge.svg)](https://github.com/liao02x/react-native-conveyor/actions/workflows/ci.yml)
+[![TypeScript](https://img.shields.io/badge/types-TypeScript-3178C6.svg)](https://www.npmjs.com/package/react-native-conveyor)
+[![License: MIT](https://img.shields.io/npm/l/react-native-conveyor.svg)](./LICENSE)
+
 A continuous UI-thread horizontal marquee & interactive conveyor carousel for **React Native** and **Expo**, powered by **Reanimated** (`useFrameCallback` + shared values) and **Gesture Handler** (`usePanGesture` on v3 / `Gesture.Pan()` on v2).
 
 Items glide continuously like a conveyor belt—users can touch to pause immediately, drag smoothly in either direction across loop boundaries, and release to let the conveyor automatically resume after an idle delay.
