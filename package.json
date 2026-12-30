@@ -1,6 +1,6 @@
 {
   "name": "react-native-conveyor",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Continuous UI-thread horizontal marquee & interactive conveyor carousel for React Native, powered by Reanimated and Gesture Handler.",
   "license": "MIT",
   "author": "liao02x",
