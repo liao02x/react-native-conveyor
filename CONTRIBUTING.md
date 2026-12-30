@@ -26,3 +26,10 @@ Please make sure `npm run build`, `npm run lint`, `npm run typecheck`, and `npm 
 - Include an explicit `'worklet';` directive at the top of callbacks wrapped in `useCallback` / `useMemo` and standalone worklet helper functions.
 - Avoid referencing module-scope constants inside worklet **default parameter initializers** (e.g. `fn(x = MODULE_CONST)`). Default parameters evaluate outside the function body where Babel declares `const [...] = this.__closure`; resolve defaults inside the function body instead (verified automatically in `src/__tests__/math.test.ts`).
 - Mirror React props into Reanimated shared values inside `useEffect` rather than writing shared values during render.
+
+## Automated Releases
+
+Releases are published automatically via [`.github/workflows/release.yml`](./.github/workflows/release.yml) using **npm Trusted Publishing (OIDC)** with SLSA provenance:
+
+1. **From GitHub UI:** Open **Actions → Release → Run workflow**, choose `patch`, `minor`, or `major`, and click **Run workflow**.
+2. **From terminal:** Run `npm version patch && git push --follow-tags` (or `minor` / `major`).
