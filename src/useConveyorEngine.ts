@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 import {
   useAnimatedReaction,
   useAnimatedStyle,
@@ -208,6 +208,9 @@ export function useConveyorEngine({
         }
       }
     },
+    Platform.OS === 'web'
+      ? [cycleWidthSV, loopSV, maxOffsetSV, offset]
+      : undefined,
   );
 
   const onFrame = useCallback(
@@ -290,12 +293,15 @@ export function useConveyorEngine({
     }
   }, [frameCallback, enabled]);
 
-  const trackRowAnimatedStyle = useAnimatedStyle(() => {
-    'worklet';
-    return {
-      transform: [{ translateX: -offset.get() }],
-    };
-  });
+  const trackRowAnimatedStyle = useAnimatedStyle(
+    () => {
+      'worklet';
+      return {
+        transform: [{ translateX: -offset.get() }],
+      };
+    },
+    Platform.OS === 'web' ? [offset] : undefined,
+  );
 
   return {
     offset,

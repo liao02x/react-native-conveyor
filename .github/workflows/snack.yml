@@ -1,0 +1,42 @@
+name: Sync Expo Snack
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'example/**'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-expo-snack
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    name: Publish example/ to Expo Snack & update README
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Publish Snack and update README link
+        run: |
+          node scripts/sync-snack.mjs
+          if ! git diff --quiet README.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add README.md
+            git commit -m "Update Expo Snack playground link in README"
+            git push origin HEAD:main
+          fi

@@ -93,6 +93,18 @@ jobs:
       - name: Publish to npm with provenance
         run: npm publish --provenance --access public
 
+      - name: Sync Expo Snack playground for published version
+        continue-on-error: true
+        run: |
+          node scripts/sync-snack.mjs
+          if ! git diff --quiet README.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add README.md
+            git commit -m "Update Expo Snack playground link in README"
+            git push origin HEAD:main
+          fi
+
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
