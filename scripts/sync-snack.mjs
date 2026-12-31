@@ -16,6 +16,22 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+async function waitForNpmVersion(pkgName, version) {
+  const url = `https://registry.npmjs.org/${pkgName}/${version}`;
+  for (let attempt = 1; attempt <= 36; attempt++) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        return true;
+      }
+    } catch {
+      // Ignore transient network errors while npm finalizes async publish
+    }
+    await sleep(5000);
+  }
+  return false;
+}
+
 async function prewarmSnackagerHandle(pkgName, version) {
   const url = `${SNACKAGER_BASE_URL}/${pkgName}@${version}?version_snackager=true&sdkVersion=${SNACK_SDK_VERSION}&platforms=ios,android,web`;
   for (let attempt = 1; attempt <= 15; attempt++) {
@@ -63,6 +79,16 @@ async function verifyLiveSnack(snackId) {
 async function main() {
   const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
   const appTsx = fs.readFileSync(appTsxPath, 'utf8');
+
+  console.log(
+    `[sync-snack] Waiting for ${pkg.name}@${pkg.version} to become live on registry.npmjs.org...`,
+  );
+  const npmReady = await waitForNpmVersion(pkg.name, pkg.version);
+  if (!npmReady) {
+    throw new Error(
+      `[sync-snack] Timed out waiting for ${pkg.name}@${pkg.version} on registry.npmjs.org.`,
+    );
+  }
 
   console.log(
     `[sync-snack] Pre-warming Snackager bundle for ${pkg.name}@${pkg.version}...`,
