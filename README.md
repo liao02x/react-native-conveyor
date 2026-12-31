@@ -4,7 +4,7 @@
 [![CI](https://github.com/liao02x/react-native-conveyor/actions/workflows/ci.yml/badge.svg)](https://github.com/liao02x/react-native-conveyor/actions/workflows/ci.yml)
 [![TypeScript](https://img.shields.io/badge/types-TypeScript-3178C6.svg)](https://www.npmjs.com/package/react-native-conveyor)
 [![License: MIT](https://img.shields.io/npm/l/react-native-conveyor.svg)](./LICENSE)
-[![Open in Expo Snack](https://img.shields.io/badge/Try_it-Expo_Snack-000020.svg?logo=expo&logoColor=white)](https://snack.expo.dev/ONYPcGSKyR615G0NEh-UJ?platform=mydevice)
+[![Open in Expo Snack](https://img.shields.io/badge/Try_it-Expo_Snack-000020.svg?logo=expo&logoColor=white)](https://snack.expo.dev/ApB1JGqL_kPYMadf74ahy?platform=mydevice)
 
 A continuous UI-thread horizontal marquee & interactive conveyor carousel for **React Native** and **Expo**, powered by **Reanimated** (`useFrameCallback` + shared values) and **Gesture Handler** (`usePanGesture` on v3 / `Gesture.Pan()` on v2).
 
@@ -16,8 +16,8 @@ Items glide continuously like a conveyor belt—users can touch to pause immedia
 
 Try the full interactive playground directly on your phone in **Expo Go** or in your browser—no cloning required:
 
-[![Run on Expo Go](https://img.shields.io/badge/Run_on_Phone-Expo_Go_(QR_Code)-000020?style=for-the-badge&logo=expo&logoColor=white)](https://snack.expo.dev/ONYPcGSKyR615G0NEh-UJ?platform=mydevice)
-[![Open Web Preview](https://img.shields.io/badge/Open_in_Browser-Expo_Snack_Editor-4630EB?style=for-the-badge&logo=expo&logoColor=white)](https://snack.expo.dev/ONYPcGSKyR615G0NEh-UJ?platform=web)
+[![Run on Expo Go](https://img.shields.io/badge/Run_on_Phone-Expo_Go_(QR_Code)-000020?style=for-the-badge&logo=expo&logoColor=white)](https://snack.expo.dev/ApB1JGqL_kPYMadf74ahy?platform=mydevice)
+[![Open Web Preview](https://img.shields.io/badge/Open_in_Browser-Expo_Snack_Editor-4630EB?style=for-the-badge&logo=expo&logoColor=white)](https://snack.expo.dev/ApB1JGqL_kPYMadf74ahy?platform=web)
 
 > Scan the QR code on the **My Device** tab with **Expo Go** on iOS or Android to test 60/120 FPS UI-thread scrolling, drag-to-pause, momentum coasting, and live prop controls on real hardware.
 
