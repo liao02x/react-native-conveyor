@@ -29,6 +29,7 @@ import type {
   ConveyorEdgeBehavior,
   ConveyorResumeCountdownFrom,
 } from './types';
+import { normalizeWorkletClosure } from './workletCompat';
 
 export interface UseConveyorEngineParams {
   cycleWidth: number;
@@ -188,13 +189,19 @@ export function useConveyorEngine({
   }, [interactionEnabled, interactionEnabledSV, mode, idleElapsed]);
 
   // Re-normalize offset on the UI thread whenever cycle geometry or loop mode changes.
-  useAnimatedReaction(
-    () => ({
+  const prepareReaction = normalizeWorkletClosure(() => {
+    'worklet';
+    return {
       w: cycleWidthSV.get(),
       l: loopSV.get(),
       m: maxOffsetSV.get(),
-    }),
-    (curr, prev) => {
+    };
+  });
+  const applyReaction = normalizeWorkletClosure(
+    (
+      curr: { w: number; l: boolean; m: number },
+      prev: { w: number; l: boolean; m: number } | null,
+    ) => {
       'worklet';
       if (
         prev !== null &&
@@ -208,6 +215,10 @@ export function useConveyorEngine({
         }
       }
     },
+  );
+  useAnimatedReaction(
+    prepareReaction,
+    applyReaction,
     Platform.OS === 'web'
       ? [cycleWidthSV, loopSV, maxOffsetSV, offset]
       : undefined,
@@ -286,20 +297,24 @@ export function useConveyorEngine({
 
   // Work around Reanimated 4.x's `useFrameCallback(cb, autostart)` bug where changing
   // `autostart` from `false -> true` reads stale `ref.current.isActive` instead of `autostart`.
-  const frameCallback = useFrameCallback(onFrame, true);
+  const frameCallback = useFrameCallback(
+    normalizeWorkletClosure(onFrame),
+    true,
+  );
   useEffect(() => {
     if (frameCallback.isActive !== enabled) {
       frameCallback.setActive(enabled);
     }
   }, [frameCallback, enabled]);
 
+  const styleUpdater = normalizeWorkletClosure(() => {
+    'worklet';
+    return {
+      transform: [{ translateX: -offset.get() }],
+    };
+  });
   const trackRowAnimatedStyle = useAnimatedStyle(
-    () => {
-      'worklet';
-      return {
-        transform: [{ translateX: -offset.get() }],
-      };
-    },
+    styleUpdater,
     Platform.OS === 'web' ? [offset] : undefined,
   );
 

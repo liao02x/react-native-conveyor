@@ -4,6 +4,7 @@ import type { PanGesture } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
 import { beginDrag, endDrag, updateDrag, type EngineState } from './engine';
 import type { ConveyorEngineHandle } from './useConveyorEngine';
+import { normalizeWorkletClosure } from './workletCompat';
 
 export type ConveyorPanGesture = PanGesture;
 
@@ -135,10 +136,10 @@ function useConveyorPanCallbacks(
     };
 
     return {
-      onBegin,
-      onDeltaX,
-      onReleaseVelocity,
-      onFinalize,
+      onBegin: normalizeWorkletClosure(onBegin),
+      onDeltaX: normalizeWorkletClosure(onDeltaX),
+      onReleaseVelocity: normalizeWorkletClosure(onReleaseVelocity),
+      onFinalize: normalizeWorkletClosure(onFinalize),
     };
   }, [
     interactionEnabledSV,
@@ -171,14 +172,16 @@ function useConveyorPanV3({
       activeOffsetX: [-10, 10],
       failOffsetY: [-10, 10],
       onBegin,
-      onUpdate: (event) => {
+      onUpdate: normalizeWorkletClosure((event: { changeX: number }) => {
         'worklet';
         onDeltaX(event.changeX);
-      },
-      onDeactivate: (event) => {
-        'worklet';
-        onReleaseVelocity(event.velocityX, Boolean(event.canceled));
-      },
+      }),
+      onDeactivate: normalizeWorkletClosure(
+        (event: { velocityX: number; canceled?: boolean }) => {
+          'worklet';
+          onReleaseVelocity(event.velocityX, Boolean(event.canceled));
+        },
+      ),
       onFinalize,
     }),
     [
@@ -216,14 +219,20 @@ function useConveyorPanV2({
       .activeOffsetX([-10, 10])
       .failOffsetY([-10, 10])
       .onBegin(onBegin)
-      .onChange((event) => {
-        'worklet';
-        onDeltaX(event.changeX);
-      })
-      .onEnd((event, success) => {
-        'worklet';
-        onReleaseVelocity(event.velocityX, !success);
-      })
+      .onChange(
+        normalizeWorkletClosure((event: { changeX: number }) => {
+          'worklet';
+          onDeltaX(event.changeX);
+        }),
+      )
+      .onEnd(
+        normalizeWorkletClosure(
+          (event: { velocityX: number }, success: boolean) => {
+            'worklet';
+            onReleaseVelocity(event.velocityX, !success);
+          },
+        ),
+      )
       .onFinalize(onFinalize);
 
     if (testID !== undefined) {

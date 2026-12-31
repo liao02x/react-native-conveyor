@@ -1,4 +1,5 @@
 import { approach, clamp, clampFrameDt, MAX_FRAME_DT_MS, wrap } from '../math';
+import { normalizeWorkletClosure } from '../workletCompat';
 
 describe('wrap', () => {
   it('keeps values within [0, period) across positive and negative ranges', () => {
@@ -154,5 +155,64 @@ describe('clampFrameDt', () => {
     expect(fn.call({ __closure: [64] }, 250)).toBe(64);
     expect(fn.call({ __closure: [64] }, 16)).toBe(16);
     expect(fn.call({ __closure: [64] }, null)).toBe(0);
+  });
+});
+
+describe('normalizeWorkletClosure', () => {
+  it('makes Reanimated-3-style plain-object __closure iterable and array-comparable without adding enumerable keys', () => {
+    const svA = { value: 10 };
+    const svB = { value: 20 };
+
+    const makeSnackagerWorklet = () => {
+      const workletFn = (() => svA.value + svB.value) as (() => number) & {
+        __closure?: Record<string, unknown>;
+        __workletHash?: number;
+      };
+      workletFn.__closure = { svA, svB };
+      workletFn.__workletHash = 12345;
+      return normalizeWorkletClosure(workletFn);
+    };
+
+    const w1 = makeSnackagerWorklet();
+    const w2 = makeSnackagerWorklet();
+    const c1 = w1.__closure as unknown as Iterable<unknown> & {
+      length: number;
+      every: (cb: (val: unknown, idx: number) => boolean) => boolean;
+      [idx: number]: unknown;
+    };
+    const c2 = w2.__closure as unknown as typeof c1;
+
+    // 1. Satisfies Reanimated 4 `[...(fn.__closure ?? [])]` spread in useAnimatedStyle / useAnimatedReaction
+    expect([...c1]).toEqual([svA, svB]);
+
+    // 2. Satisfies Reanimated 4 `areDependenciesEqual(next.__closure, prev.__closure)` in useHandler
+    expect(c1.length).toBe(2);
+    expect(c1.length).toBe(c2.length);
+    expect(c1.every((val, idx) => Object.is(val, c2[idx]))).toBe(true);
+
+    // 3. Preserves plain-object prototype and exact enumerable entries for JSI cloneWorklet & Web mappers
+    expect(Object.getPrototypeOf(w1.__closure)).toBe(Object.prototype);
+    expect(Object.keys(w1.__closure!)).toEqual(['svA', 'svB']);
+    expect(Object.entries(w1.__closure!)).toEqual([
+      ['svA', svA],
+      ['svB', svB],
+    ]);
+
+    // 4. Safe idempotency even after Reanimated freezes __closure in dev mode
+    Object.freeze(w1.__closure);
+    expect(() => normalizeWorkletClosure(w1)).not.toThrow();
+  });
+
+  it('is a zero-mutation no-op when __closure is already an Array or undefined', () => {
+    const plainFn = () => 42;
+    expect(normalizeWorkletClosure(plainFn)).toBe(plainFn);
+
+    const arrClosure = [1, 2];
+    const reanimated4Worklet = Object.assign(() => 42, {
+      __closure: arrClosure,
+    });
+    normalizeWorkletClosure(reanimated4Worklet);
+    expect(reanimated4Worklet.__closure).toBe(arrClosure);
+    expect(Array.isArray(reanimated4Worklet.__closure)).toBe(true);
   });
 });

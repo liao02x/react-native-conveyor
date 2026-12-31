@@ -17,7 +17,7 @@ function sleep(ms) {
 }
 
 async function prewarmSnackagerHandle(pkgName, version) {
-  const url = `${SNACKAGER_BASE_URL}/${pkgName}@${version}?platforms=ios,android,web`;
+  const url = `${SNACKAGER_BASE_URL}/${pkgName}@${version}?version_snackager=true&sdkVersion=${SNACK_SDK_VERSION}&platforms=ios,android,web`;
   for (let attempt = 1; attempt <= 15; attempt++) {
     try {
       const res = await fetch(url);
